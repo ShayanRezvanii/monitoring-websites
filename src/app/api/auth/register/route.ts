@@ -3,10 +3,10 @@ import { db } from "@/lib/prisma";
 import {
   createSessionToken,
   hashPassword,
-  setSessionCookie,
 } from "@/lib/auth";
 import { registerSchema } from "@/lib/validations";
 import { publicErrorMessage } from "@/lib/errors";
+import { attachSessionCookie } from "@/lib/session-cookie";
 
 export const runtime = "nodejs";
 
@@ -46,13 +46,13 @@ export async function POST(request: Request) {
       email: user.email,
       name: user.name,
     });
-    await setSessionCookie(token);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       id: user.id,
       name: user.name,
       email: user.email,
     });
+    return attachSessionCookie(response, token);
   } catch (error) {
     console.error(error);
     return NextResponse.json(

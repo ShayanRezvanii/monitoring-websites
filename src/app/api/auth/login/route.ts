@@ -2,11 +2,11 @@ import { NextResponse } from "next/server";
 import { db } from "@/lib/prisma";
 import {
   createSessionToken,
-  setSessionCookie,
   verifyPassword,
 } from "@/lib/auth";
 import { loginSchema } from "@/lib/validations";
 import { publicErrorMessage } from "@/lib/errors";
+import { attachSessionCookie } from "@/lib/session-cookie";
 
 export const runtime = "nodejs";
 
@@ -38,15 +38,18 @@ export async function POST(request: Request) {
       email: user.email,
       name: user.name,
     });
-    await setSessionCookie(token);
 
-    return NextResponse.json({
+    const response = NextResponse.json({
       id: user.id,
       name: user.name,
       email: user.email,
     });
+    return attachSessionCookie(response, token);
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: publicErrorMessage(error, "Login failed") }, { status: 500 });
+    return NextResponse.json(
+      { error: publicErrorMessage(error, "Login failed") },
+      { status: 500 }
+    );
   }
 }
