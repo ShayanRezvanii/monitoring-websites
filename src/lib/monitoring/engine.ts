@@ -1,4 +1,4 @@
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import { publishMonitorEvent } from "@/lib/monitoring/events";
 import { performWebsiteCheck } from "@/lib/monitoring/checker";
 import type { WebsiteStatus } from "@/lib/types";
@@ -8,10 +8,22 @@ const globalMonitor = globalThis as unknown as {
   __monitorRunning?: boolean;
 };
 
+function isServerless() {
+  return Boolean(
+    process.env.NETLIFY ||
+      process.env.AWS_LAMBDA_FUNCTION_NAME ||
+      process.env.LAMBDA_TASK_ROOT
+  );
+}
+
 export function startMonitoringEngine() {
+  if (isServerless()) {
+    void runMonitoringCycle();
+    return;
+  }
+
   if (globalMonitor.__monitorInterval) return;
 
-  // Run immediately, then every 30 seconds
   void runMonitoringCycle();
   globalMonitor.__monitorInterval = setInterval(() => {
     void runMonitoringCycle();
@@ -27,6 +39,7 @@ export async function runMonitoringCycle() {
   globalMonitor.__monitorRunning = true;
 
   try {
+    const prisma = await db();
     const websites = await prisma.website.findMany({
       where: { isMonitoring: true },
       select: {
@@ -61,6 +74,7 @@ async function checkAndPersist(website: {
   userId: string;
   status: string;
 }) {
+  const prisma = await db();
   const result = await performWebsiteCheck(website.url);
   const nextStatus: WebsiteStatus = result.isOnline
     ? result.responseTime != null && result.responseTime > 3000
@@ -109,6 +123,7 @@ async function openIncidentAndNotify(
   website: { id: string; name: string; url: string; userId: string },
   errorMessage: string | null
 ) {
+  const prisma = await db();
   const open = await prisma.incident.findFirst({
     where: {
       websiteId: website.id,
@@ -169,6 +184,7 @@ async function openIncidentAndNotify(
 }
 
 async function resolveOpenIncidents(websiteId: string) {
+  const prisma = await db();
   const now = new Date();
   await prisma.incident.updateMany({
     where: {

@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 
 export async function GET() {
   try {
     const user = await requireUser();
+    const prisma = await db();
     const notifications = await prisma.notification.findMany({
       where: { userId: user.id },
       orderBy: { createdAt: "desc" },
@@ -27,6 +28,7 @@ export async function GET() {
 export async function PATCH(request: Request) {
   try {
     const user = await requireUser();
+    const prisma = await db();
     const body = await request.json();
 
     if (body.all) {

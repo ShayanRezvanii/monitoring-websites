@@ -1,10 +1,11 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 
 export async function GET() {
   try {
     const user = await requireUser();
+    const prisma = await db();
     const incidents = await prisma.incident.findMany({
       where: { website: { userId: user.id } },
       include: {
@@ -41,6 +42,7 @@ export async function PATCH(request: Request) {
       return NextResponse.json({ error: "Invalid payload" }, { status: 400 });
     }
 
+    const prisma = await db();
     const incident = await prisma.incident.findFirst({
       where: { id: body.id, website: { userId: user.id } },
     });

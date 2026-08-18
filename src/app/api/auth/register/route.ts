@@ -1,11 +1,14 @@
 import { NextResponse } from "next/server";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import {
   createSessionToken,
   hashPassword,
   setSessionCookie,
 } from "@/lib/auth";
 import { registerSchema } from "@/lib/validations";
+import { publicErrorMessage } from "@/lib/errors";
+
+export const runtime = "nodejs";
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +21,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const prisma = await db();
     const existing = await prisma.user.findUnique({
       where: { email: parsed.data.email.toLowerCase() },
     });
@@ -51,6 +55,9 @@ export async function POST(request: Request) {
     });
   } catch (error) {
     console.error(error);
-    return NextResponse.json({ error: "Registration failed" }, { status: 500 });
+    return NextResponse.json(
+      { error: publicErrorMessage(error, "Registration failed") },
+      { status: 500 }
+    );
   }
 }

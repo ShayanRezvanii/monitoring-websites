@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import { websiteUpdateSchema } from "@/lib/validations";
 import { normalizeUrl } from "@/lib/utils";
 
 type Params = { params: Promise<{ id: string }> };
 
 async function getOwnedWebsite(userId: string, id: string) {
+  const prisma = await db();
   return prisma.website.findFirst({
     where: { id, userId },
   });
@@ -21,6 +22,7 @@ export async function GET(_request: Request, { params }: Params) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    const prisma = await db();
     const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
     const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
 
@@ -127,6 +129,7 @@ export async function PATCH(request: Request, { params }: Params) {
       );
     }
 
+    const prisma = await db();
     const updated = await prisma.website.update({
       where: { id },
       data: {
@@ -159,6 +162,7 @@ export async function DELETE(_request: Request, { params }: Params) {
       return NextResponse.json({ error: "Not found" }, { status: 404 });
     }
 
+    const prisma = await db();
     await prisma.website.delete({ where: { id } });
     return NextResponse.json({ ok: true });
   } catch (error) {

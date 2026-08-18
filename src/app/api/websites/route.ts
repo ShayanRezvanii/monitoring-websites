@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { AuthError, requireUser } from "@/lib/auth";
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import { websiteSchema } from "@/lib/validations";
 import { getWebsitesWithMetrics } from "@/lib/analytics";
 import { normalizeUrl } from "@/lib/utils";
@@ -31,6 +31,7 @@ export async function POST(request: Request) {
       );
     }
 
+    const prisma = await db();
     const website = await prisma.website.create({
       data: {
         userId: user.id,

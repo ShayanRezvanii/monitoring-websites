@@ -1,6 +1,6 @@
 import { cookies } from "next/headers";
 import bcrypt from "bcryptjs";
-import { prisma } from "./prisma";
+import { db } from "./prisma";
 import {
   SESSION_COOKIE,
   createSessionToken,
@@ -48,6 +48,7 @@ export async function requireUser() {
     throw new AuthError("Unauthorized");
   }
 
+  const prisma = await db();
   const user = await prisma.user.findUnique({
     where: { id: session.userId },
     select: { id: true, name: true, email: true, createdAt: true },

@@ -1,7 +1,8 @@
-import { prisma } from "@/lib/prisma";
+import { db } from "@/lib/prisma";
 import type { DashboardStats, WebsiteWithMetrics } from "@/lib/types";
 
 export async function getDashboardStats(userId: string): Promise<DashboardStats> {
+  const prisma = await db();
   const [totalWebsites, onlineWebsites, activeIncidents, avg] = await Promise.all([
     prisma.website.count({ where: { userId } }),
     prisma.website.count({ where: { userId, status: "online" } }),
@@ -35,6 +36,7 @@ export async function getDashboardStats(userId: string): Promise<DashboardStats>
 export async function getWebsitesWithMetrics(
   userId: string
 ): Promise<WebsiteWithMetrics[]> {
+  const prisma = await db();
   const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
   const websites = await prisma.website.findMany({
     where: { userId },
@@ -80,6 +82,7 @@ export async function getWebsitesWithMetrics(
 }
 
 export async function getResponseTimeSeries(userId: string, hours = 24) {
+  const prisma = await db();
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
   const checks = await prisma.websiteCheck.findMany({
     where: {
@@ -103,6 +106,7 @@ export async function getResponseTimeSeries(userId: string, hours = 24) {
 }
 
 export async function getUptimeSeries(userId: string, days = 7) {
+  const prisma = await db();
   const since = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
   const checks = await prisma.websiteCheck.findMany({
     where: {
@@ -129,6 +133,7 @@ export async function getUptimeSeries(userId: string, days = 7) {
 }
 
 export async function getErrorTimeline(userId: string, hours = 24) {
+  const prisma = await db();
   const since = new Date(Date.now() - hours * 60 * 60 * 1000);
   const checks = await prisma.websiteCheck.findMany({
     where: {
@@ -151,6 +156,7 @@ export async function getErrorTimeline(userId: string, hours = 24) {
 }
 
 export async function getAnalytics(userId: string, rangeDays: 1 | 7 | 30) {
+  const prisma = await db();
   const since = new Date(Date.now() - rangeDays * 24 * 60 * 60 * 1000);
 
   const [checks, incidents, avg] = await Promise.all([
