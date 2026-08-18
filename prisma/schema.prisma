@@ -1,0 +1,79 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String         @id @default(cuid())
+  name          String
+  email         String         @unique
+  password      String
+  createdAt     DateTime       @default(now())
+  websites      Website[]
+  notifications Notification[]
+}
+
+model Website {
+  id            String         @id @default(cuid())
+  userId        String
+  name          String
+  url           String
+  status        String         @default("pending") // online | offline | warning | pending | paused
+  isMonitoring  Boolean        @default(true)
+  sslValid      Boolean?
+  sslExpiresAt  DateTime?
+  lastCheckedAt DateTime?
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  user          User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  checks        WebsiteCheck[]
+  incidents     Incident[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model WebsiteCheck {
+  id           String   @id @default(cuid())
+  websiteId    String
+  statusCode   Int?
+  responseTime Int?
+  isOnline     Boolean
+  errorMessage String?
+  createdAt    DateTime @default(now())
+  website      Website  @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId, createdAt])
+}
+
+model Incident {
+  id         String    @id @default(cuid())
+  websiteId  String
+  title      String
+  severity   String    @default("high") // critical | high | medium | low
+  status     String    @default("open") // open | investigating | resolved
+  startedAt  DateTime  @default(now())
+  resolvedAt DateTime?
+  createdAt  DateTime  @default(now())
+  website    Website   @relation(fields: [websiteId], references: [id], onDelete: Cascade)
+
+  @@index([websiteId])
+  @@index([status])
+}
+
+model Notification {
+  id        String   @id @default(cuid())
+  userId    String
+  title     String
+  message   String
+  type      String   @default("info") // info | warning | error | success
+  read      Boolean  @default(false)
+  createdAt DateTime @default(now())
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+}
