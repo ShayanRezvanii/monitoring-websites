@@ -49,16 +49,46 @@ export async function requireUser() {
   }
 
   const prisma = await db();
-  const user = await prisma.user.findUnique({
+  const existing = await prisma.user.findUnique({
     where: { id: session.userId },
     select: { id: true, name: true, email: true, createdAt: true },
   });
 
-  if (!user) {
-    throw new AuthError("Unauthorized");
+  if (existing) {
+    return existing;
   }
 
-  return user;
+  // On Netlify the SQLite file lives in /tmp and is wiped between functions.
+  // Recreate the user from the signed session so API calls keep working.
+  const byEmail = await prisma.user.findUnique({
+    where: { email: session.email },
+    select: { id: true, name: true, email: true, createdAt: true },
+  });
+  if (byEmail) {
+    return byEmail;
+  }
+
+  const placeholder = await hashPassword(`session-restore:${session.userId}`);
+  try {
+    return await prisma.user.create({
+      data: {
+        id: session.userId,
+        name: session.name,
+        email: session.email,
+        password: placeholder,
+      },
+      select: { id: true, name: true, email: true, createdAt: true },
+    });
+  } catch {
+    const retry = await prisma.user.findFirst({
+      where: { OR: [{ id: session.userId }, { email: session.email }] },
+      select: { id: true, name: true, email: true, createdAt: true },
+    });
+    if (!retry) {
+      throw new AuthError("Unauthorized");
+    }
+    return retry;
+  }
 }
 
 export class AuthError extends Error {

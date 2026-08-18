@@ -29,8 +29,11 @@ export function WebsitesManager() {
   const { data = [], isLoading } = useQuery<WebsiteWithMetrics[]>({
     queryKey: ["websites"],
     queryFn: async () => {
-      const res = await fetch("/api/websites");
-      if (!res.ok) throw new Error("Failed to load websites");
+      const res = await fetch("/api/websites", { credentials: "include" });
+      if (!res.ok) {
+        const payload = await res.json().catch(() => ({}));
+        throw new Error(payload.error || "Failed to load websites");
+      }
       return res.json();
     },
   });
@@ -41,6 +44,7 @@ export function WebsitesManager() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name, url }),
+        credentials: "include",
       });
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.error || "Failed to create website");
@@ -71,6 +75,7 @@ export function WebsitesManager() {
         method: "PATCH",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(body),
+        credentials: "include",
       });
       const payload = await res.json();
       if (!res.ok) throw new Error(payload.error || "Failed to update");
@@ -83,7 +88,10 @@ export function WebsitesManager() {
 
   const deleteMutation = useMutation({
     mutationFn: async (id: string) => {
-      const res = await fetch(`/api/websites/${id}`, { method: "DELETE" });
+      const res = await fetch(`/api/websites/${id}`, {
+        method: "DELETE",
+        credentials: "include",
+      });
       if (!res.ok) {
         const payload = await res.json();
         throw new Error(payload.error || "Failed to delete");
